@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICQ — Вход по логину</title>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; background: #0f1115; color: #f2f4f8; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+
+    /* --- Экраны входа --- */
+    .auth-wrap { width: 100%; max-width: 430px; min-height: 100vh; background: #141619; display: flex; flex-direction: column; padding: 18px 20px 26px; }
+    .auth-top { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+    .icon-btn { background: none; border: none; color: #4aa3ff; font-size: 24px; cursor: pointer; padding: 4px 8px; }
+    .link-btn { background: none; border: none; color: #7cb8ff; font-size: 13px; cursor: pointer; padding: 4px; }
+    .help-circle { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #5a606a; color: #cfd5df; background: none; font-size: 14px; cursor: pointer; }
+    .screen { display: none; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    .welcome-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 0; }
+    .flower { width: 92px; height: 92px; margin-bottom: 24px; }
+    .welcome-title { font-size: 24px; font-weight: 600; margin: 0 0 14px; }
+    .legal { font-size: 13px; color: #9aa2b0; line-height: 1.45; max-width: 340px; }
+    .legal span { text-decoration: underline; color: #cfd5df; }
+
+    .field-title { font-size: 22px; font-weight: 600; text-align: center; margin: 28px 0 4px; }
+    .field-sub { font-size: 13px; color: #9aa2b0; text-align: center; margin: 0 0 28px; }
+    .input-dark { width: 100%; background: #23262b; border: 1px solid #353a42; border-radius: 14px; padding: 15px 16px; color: #fff; font-size: 16px; outline: none; margin-bottom: 12px; }
+    .pass-wrap { position: relative; margin-bottom: 18px; }
+    .pass-wrap input { margin-bottom: 0; padding-right: 48px; }
+    .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #9aa2b0; cursor: pointer; font-size: 18px; }
+    .small-center { text-align: center; margin: 8px 0 18px; }
+    .btn-blue { width: 100%; background: #1677ff; color: #fff; border: none; border-radius: 999px; padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: auto; }
+
+    /* --- Классический клиент ICQ --- */
+    .client-wrap { display: none; width: 1000px; max-width: 100vw; height: 700px; max-height: 100vh; background: #e6e9ef; color: #111; border: 2px solid #004488; flex-direction: column; }
+    .client-wrap.active { display: flex; }
+    .topbar { background: linear-gradient(#0b66c3, #004c99); color: #fff; padding: 9px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dot { width: 14px; height: 14px; background: #00e676; border: 1px solid #fff; }
+    .u-title { font-weight: bold; font-size: 13px; }
+    .u-sub { font-size: 11px; color: #c8f7dc; }
+    .spacer { flex: 1; }
+    .c-btn { cursor: pointer; border: 1px solid #003b75; background: #f4f7fb; color: #111; padding: 5px 9px; font-size: 12px; }
+    .c-btn.send { background: #00994d; color: #fff; border-color: #006b36; font-weight: bold; }
+    .c-btn.buzz { background: #ffb300; color: #111; border-color: #b27b00; font-weight: bold; }
+
+    .c-body { flex: 1; display: flex; min-height: 0; }
+    .sidebar { width: 280px; background: #f7f9fc; border-right: 1px solid #c5ceda; display: flex; flex-direction: column; }
+    .search-bar { padding: 7px; background: #e9eef5; border-bottom: 1px solid #c5ceda; display: flex; gap: 5px; }
+    .search-bar input { flex: 1; padding: 6px 8px; border: 1px solid #9aa5b4; font-size: 12px; }
+    .contacts { flex: 1; overflow-y: auto; }
+    .contact { padding: 9px 11px; border-bottom: 1px solid #e3e8ef; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+    .contact.active { background: #dceaff; font-weight: bold; }
+
+    .chat-col { flex: 1; display: flex; flex-direction: column; background: #fff; min-width: 0; }
+    .messages { flex: 1; padding: 12px; overflow-y: auto; }
+    .msg { margin-bottom: 9px; padding: 7px 10px; background: #f1f5fa; border-left: 3px solid #0055aa; font-size: 13px; }
+    .msg.me { background: #e8f7ee; border-left-color: #00994d; }
+    .msg.buzz { background: #fff8e1; border-left-color: #ff9800; font-weight: bold; }
+    .meta { font-size: 11px; color: #555; margin-bottom: 2px; }
+    .input-bar { display: flex; gap: 8px; padding: 8px; background: #d4d8e0; border-top: 1px solid #b8c0cc; }
+    .input-bar input { flex: 1; padding: 8px 10px; border: 1px solid #9aa5b4; font-size: 14px; }
+
+    .shake { animation: shake 0.35s linear 2; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 3px); }
+      50% { transform: translate(6px, -3px); }
+      75% { transform: translate(-4px, -2px); }
+    }
+    @media (max-width: 720px) { .sidebar { width: 125px; } .c-sub { display: none; } }
+  </style>
+</head>
+<body>
+
+  <!-- Экран входа -->
+  <div class="auth-wrap" id="authWrap">
+    <!-- 1. Приветствие -->
+    <section class="screen active" id="screenWelcome">
+      <div class="auth-top">
+        <span></span>
+        <button class="help-circle" onclick="showHint('Вход только по логину и паролю. UIN выдаётся автоматически.')">?</button>
+      </div>
+      <div class="welcome-center">
+        <svg class="flower" viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="18" rx="13" ry="16" fill="#2ee600"/>
+          <ellipse cx="80" cy="39" rx="15" ry="12" transform="rotate(18 80 39)" fill="#2ee600"/>
+          <ellipse cx="69" cy="76" rx="15" ry="12" transform="rotate(-48 69 76)" fill="#2ee600"/>
+          <ellipse cx="31" cy="76" rx="12" ry="15" transform="rotate(48 31 76)" fill="#2ee600"/>
+          <ellipse cx="20" cy="39" rx="12" ry="15" transform="rotate(-18 20 39)" fill="#2ee600"/>
+        </svg>
+        <h1 class="welcome-title">Добро пожаловать в ICQ!</h1>
+        <p class="legal">Нажимая «Вход и регистрация», вы соглашаетесь с нашими <span>Условиями предоставления услуг</span> и <span>Политикой конфиденциальности</span></p>
+      </div>
+      <button class="btn-blue" onclick="goScreen('screenLogin')">Вход и регистрация</button>
+    </section>
+
+    <!-- 2. Вход по логину -->
+    <section class="screen" id="screenLogin">
+      <div class="auth-top">
+        <button class="icon-btn" onclick="goScreen('screenWelcome')">‹</button>
+        <button class="help-circle" onclick="showHint('Введите любой логин и пароль для входа в локальный профиль.')">?</button>
+      </div>
+      <h2 class="field-title">Вход по логину</h2>
+      <p class="field-sub">Укажите ваш логин и пароль</p>
+      <input class="input-dark" id="loginInput" type="text" placeholder="Логин" />
+      <div class="pass-wrap">
+        <input class="input-dark" id="passInput" type="password" placeholder="Пароль" />
+        <button class="eye-btn" type="button" onclick="togglePass()">👁</button>
+      </div>
+      <div class="small-center">
+        <button class="link-btn" onclick="showHint('Локальный режим: сгенерируйте новый UIN уже внутри клиента.')">Забыли пароль?</button>
+      </div>
+      <button class="btn-blue" onclick="loginByCredentials()">Войти</button>
+    </section>
+  </div>
+
+  <!-- Классический клиент ICQ -->
+  <div class="client-wrap" id="clientWrap">
+    <div class="topbar">
+      <div class="dot" id="statusDot"></div>
+      <div>
+        <div class="u-title" id="myIdTitle">ICQ — UIN: ...</div>
+        <div class="u-sub" id="statusText">В сети</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="c-btn" id="btnNewUin">Новый UIN</button>
+      <button class="c-btn" id="btnStatus">Статус</button>
+      <button class="c-btn buzz" id="btnBuzz">Дзыньк!</button>
+      <button class="c-btn" id="btnLogout">Выйти</button>
+    </div>
+
+    <div class="c-body">
+      <div class="sidebar">
+        <div class="search-bar">
+          <input id="searchInput" type="text" placeholder="UIN или имя..." />
+          <button class="c-btn" id="btnFind">Найти</button>
+        </div>
+        <div class="contacts" id="contacts"></div>
+      </div>
+      <div class="chat-col">
+        <div class="messages" id="messages"></div>
+        <div class="input-bar">
+          <input id="msgInput" type="text" placeholder="Напиши сообщение..." />
+          <button class="c-btn send" id="btnSend">ОТПР.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "icq_classic_login_v1";
+
+    function genUin() {
+      const a = Math.floor(100 + Math.random() * 900);
+      const b = Math.floor(100 + Math.random() * 900);
+      const c = Math.floor(100 + Math.random() * 900);
+      return `${a}-${b}-${c}`;
+    }
+
+    const defaultState = {
+      loggedIn: false,
+      userLabel: "Гость",
+      uin: genUin(),
+      active: "102-334-556",
+      contacts: [
+        { id: "102-334-556", name: "Друг", online: true },
+        { id: "700-800-900", name: "Эхо-бот", online: true }
+      ],
+      histories: {
+        "102-334-556": [{ sender: "ICQ Система", text: "Вбей любой UIN слева и нажми «Найти» или «Дзыньк!».", kind: "normal" }],
+        "700-800-900": [{ sender: "Эхо-бот", text: "Готов ответить на сообщение и дзыньк.", kind: "normal" }]
+      }
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch (_) {
+        return { ...defaultState };
+      }
+    }
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
+    function goScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+    function showHint(text) { alert(text); }
+    function togglePass() {
+      const inp = document.getElementById("passInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function openClient() {
+      document.getElementById("authWrap").style.display = "none";
+      document.getElementById("clientWrap").classList.add("active");
+      updateHeader();
+      renderContacts();
+      renderMessages();
+    }
+
+    function loginByCredentials() {
+      const login = document.getElementById("loginInput").value.trim();
+      state.userLabel = login || "Пользователь";
+      if (!state.uin) state.uin = genUin();
+      state.loggedIn = true;
+      saveState();
+      openClient();
+    }
+
+    const statuses = [
+      ["В сети", "#00e676"],
+      ["Отошёл", "#ffd600"],
+      ["Не беспокоить", "#ff3d00"],
+      ["Невидимка", "#b0bec5"]
+    ];
+    let statusIdx = 0;
+
+    function playBuzz() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        [880, 1174, 880, 1318].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.value = 0.12;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.07);
+          osc.stop(ctx.currentTime + i * 0.07 + 0.06);
+        });
+      } catch (_) {}
+    }
+
+    function triggerBuzz() {
+      const wrap = document.getElementById("clientWrap");
+      wrap.classList.remove("shake");
+      void wrap.offsetWidth;
+      wrap.classList.add("shake");
+      playBuzz();
+    }
+
+    function updateHeader() {
+      document.getElementById("myIdTitle").textContent = `ICQ — ${state.userLabel} | UIN: ${state.uin}`;
+    }
+
+    function renderContacts(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const box = document.getElementById("contacts");
+      box.innerHTML = "";
+      state.contacts
+        .filter(c => c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+        .forEach(c => {
+          const div = document.createElement("div");
+          div.className = "contact" + (c.id === state.active ? " active" : "");
+          div.innerHTML = `<span style="color:${c.online ? '#00b85c' : '#9aa5b4'}">●</span><div><div>${c.name}</div><div class="c-sub" style="font-size:11px;color:#555">${c.id}</div></div>`;
+          div.onclick = () => {
+            state.active = c.id;
+            saveState();
+            renderContacts(document.getElementById("searchInput").value);
+            renderMessages();
+          };
+          box.appendChild(div);
+        });
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("messages");
+      const list = state.histories[state.active] || [];
+      box.innerHTML = "";
+      list.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "msg" + (m.kind === "me" ? " me" : "") + (m.kind === "buzz" ? " buzz" : "");
+        div.innerHTML = `<div class="meta">${m.sender}</div><div>${m.text}</div>`;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function findContact() {
+      const inp = document.getElementById("searchInput");
+      const raw = inp.value.trim();
+      if (!raw) return;
+      const found = state.contacts.find(c => c.id.toLowerCase() === raw.toLowerCase() || c.name.toLowerCase() === raw.toLowerCase());
+      if (found) {
+        state.active = found.id;
+      } else {
+        state.contacts.unshift({ id: raw, name: "Абонент", online: true });
+        if (!state.histories[raw]) {
+          state.histories[raw] = [{ sender: "Система", text: `Открыт чат с ${raw}`, kind: "normal" }];
+        }
+        state.active = raw;
+      }
+      saveState();
+      renderContacts(inp.value);
+      renderMessages();
+    }
+
+    function sendMsg() {
+      const inp = document.getElementById("msgInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      const id = state.active;
+      if (!state.histories[id]) state.histories[id] = [];
+      state.histories[id].push({ sender: `Я (${state.uin})`, text, kind: "me" });
+      inp.value = "";
+      saveState();
+      renderMessages();
+      setTimeout(() => {
+        state.histories[id].push({ sender: id, text: `Принято: «${text}»`, kind: "normal" });
+        saveState();
+        renderMessages();
+      }, 600);
+    }
+
+    document.getElementById("btnNewUin").onclick = () => { state.uin = genUin(); saveState(); updateHeader(); };
+    document.getElementById("btnStatus").onclick = () => {
+      statusIdx = (statusIdx + 1) % statuses.length;
+      document.getElementById("statusText").textContent = statuses[statusIdx][0];
+      document.getElementById("statusDot").style.background = statuses[statusIdx][1];
+    };
+    document.getElementById("btnBuzz").onclick = () => {
+      const id = state.active;
+      if (!state.histories[id]) state.histories[id] = [];
+      state.histories[id].push({ sender: `Я (${state.uin})`, text: `🔔 ДЗЫНЬК! Сигнал для ${id}`, kind: "buzz" });
+      saveState();
+      renderMessages();
+      triggerBuzz();
+    };
+    document.getElementById("btnLogout").onclick = () => {
+      state.loggedIn = false;
+      saveState();
+      document.getElementById("clientWrap").classList.remove("active");
+      document.getElementById("authWrap").style.display = "flex";
+      goScreen("screenWelcome");
+    };
+    document.getElementById("btnFind").onclick = findContact;
+    document.getElementById("searchInput").addEventListener("input", e => renderContacts(e.target.value));
+    document.getElementById("searchInput").addEventListener("keydown", e => { if (e.key === "Enter") findContact(); });
+    document.getElementById("btnSend").onclick = sendMsg;
+    document.getElementById("msgInput").addEventListener("keydown", e => { if (e.key === "Enter") sendMsg(); });
+
+    if (state.loggedIn) openClient();
+  </script>
+</body>
+</html>
